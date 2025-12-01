@@ -3,36 +3,51 @@ import EnrollmentsDao from "./dao.js";
 export default function EnrollmentsRoutes(app, db) {
   const dao = EnrollmentsDao(db);
 
-  const findEnrollmentsForCurrentUser = (req, res) => {
-    const currentUser = req.session["currentUser"];
-    if (!currentUser) {
-      res.sendStatus(401);
-      return;
+  const findEnrollmentsForCurrentUser = async (req, res) => {
+    try {
+      const currentUser = req.session["currentUser"];
+      if (!currentUser) {
+        res.sendStatus(401);
+        return;
+      }
+      const enrollments = await dao.findCoursesForUser(currentUser._id);
+      res.json(enrollments);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Unable to fetch enrollments" });
     }
-    const enrollments = dao.findEnrollmentsForUser(currentUser._id);
-    res.json(enrollments);
   };
 
-  const enrollCurrentUser = (req, res) => {
-    const currentUser = req.session["currentUser"];
-    if (!currentUser) {
-      res.sendStatus(401);
-      return;
+  const enrollCurrentUser = async (req, res) => {
+    try {
+      const currentUser = req.session["currentUser"];
+      if (!currentUser) {
+        res.sendStatus(401);
+        return;
+      }
+      const { course } = req.body;
+      await dao.enrollUserInCourse(currentUser._id, course);
+      res.sendStatus(200);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Unable to enroll" });
     }
-    const { course } = req.body;
-    dao.enrollUserInCourse(currentUser._id, course);
-    res.sendStatus(200);
   };
 
-  const unenrollCurrentUser = (req, res) => {
-    const currentUser = req.session["currentUser"];
-    if (!currentUser) {
-      res.sendStatus(401);
-      return;
+  const unenrollCurrentUser = async (req, res) => {
+    try {
+      const currentUser = req.session["currentUser"];
+      if (!currentUser) {
+        res.sendStatus(401);
+        return;
+      }
+      const { courseId } = req.params;
+      await dao.unenrollUserFromCourse(currentUser._id, courseId);
+      res.sendStatus(200);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Unable to unenroll" });
     }
-    const { courseId } = req.params;
-    dao.unenrollUserFromCourse(currentUser._id, courseId);
-    res.sendStatus(200);
   };
 
   app.get("/api/users/current/enrollments", findEnrollmentsForCurrentUser);
