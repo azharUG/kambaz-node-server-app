@@ -40,10 +40,12 @@ export default function UserRoutes(app) {
       const userUpdates = req.body;
       await dao.updateUser(userId, userUpdates);
       const currentUser = req.session["currentUser"];
+      // fetch updated user to ensure we have normalized/enforced fields
+      const updatedUser = await dao.findUserById(userId);
       if (currentUser && currentUser._id === userId) {
-        req.session["currentUser"] = { ...currentUser, ...userUpdates };
+        req.session["currentUser"] = updatedUser;
       }
-      res.json(currentUser);
+      res.json(updatedUser);
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Unable to update user" });

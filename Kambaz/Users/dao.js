@@ -3,7 +3,12 @@ import model from "./model.js";
 
 export default function UsersDao() {
   const createUser = (user) => {
-    const newUser = { ...user, _id: uuidv4() };
+    // Normalize role to uppercase to match schema enum values
+    const normalized = { ...user };
+    if (normalized.role && typeof normalized.role === "string") {
+      normalized.role = normalized.role.toUpperCase();
+    }
+    const newUser = { ...normalized, _id: uuidv4() };
     return model.create(newUser);
   };
 
@@ -17,8 +22,14 @@ export default function UsersDao() {
   const findUserByCredentials = (username, password) =>
     model.findOne({ username, password });
 
-  const updateUser = (userId, user) =>
-    model.updateOne({ _id: userId }, { $set: user });
+  const updateUser = (userId, user) => {
+    // Ensure role is normalized when updating
+    const normalized = { ...user };
+    if (normalized.role && typeof normalized.role === "string") {
+      normalized.role = normalized.role.toUpperCase();
+    }
+    return model.updateOne({ _id: userId }, { $set: normalized });
+  };
 
   const deleteUser = (userId) => model.findByIdAndDelete(userId);
 

@@ -1,5 +1,6 @@
 import QuizAttemptsDao from "./dao.js";
 import QuestionsDao from "../Questions/dao.js";
+import QuizzesDao from "../Quizzes/dao.js";
 
 export default function QuizAttemptsRoutes(app, db) {
   const dao = QuizAttemptsDao(db);
@@ -12,6 +13,13 @@ export default function QuizAttemptsRoutes(app, db) {
       if (!currentUser) return res.sendStatus(401);
       const { qid } = req.params;
       const { answers } = req.body; // [{ question, choiceId, answerText }]
+
+      // ensure quiz is published before allowing students to submit
+      const quizzesDao = QuizzesDao(db);
+      const quiz = await quizzesDao.findQuizById(qid);
+      if (!quiz) return res.sendStatus(404);
+      if (!quiz.published && currentUser.role !== "FACULTY")
+        return res.sendStatus(403);
 
       // load questions to grade
       const questions = await qdao.findQuestionsForQuiz(qid);
